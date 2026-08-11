@@ -2,6 +2,7 @@
 #  Android Accessibility Service Manager
 #  Manages multiple accessibility services via ADB
 #  Supports: list, enable, disable, add, remove, watch
+#  可以不用安装[Shizuku](https://shizuku.rikka.app/), 需要ADB命令 数据线和PC
 # ============================================================
 
 param(
