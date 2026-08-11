@@ -1,0 +1,25 @@
+#!/bin/sh
+
+# Gradle wrapper script for POSIX
+# Uses the gradle-wrapper.jar to bootstrap Gradle
+
+# Resolve the app home directory
+APP_HOME=$(cd "$(dirname "$0")" && pwd)
+CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+# Find Java
+if [ -n "$JAVA_HOME" ]; then
+    JAVACMD="$JAVA_HOME/bin/java"
+else
+    JAVACMD="java"
+fi
+
+# Execute the wrapper
+exec "$JAVACMD" \
+    -Xmx64m \
+    -Xms64m \
+    $JAVA_OPTS \
+    $GRADLE_OPTS \
+    -classpath "$CLASSPATH" \
+    org.gradle.wrapper.GradleWrapperMain \
+    "$@"
