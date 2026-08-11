@@ -2,8 +2,11 @@ package com.a11y.manager
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
 
 /**
  * A11yManager - manages accessibility service definitions and their enabled state.
@@ -163,6 +166,86 @@ object A11yManager {
     fun isPackageInstalled(packageName: String): Boolean {
         val r = ShizukuHelper.exec("pm list packages $packageName")
         return r.stdout.contains("package:$packageName")
+    }
+
+    // ── Import / Export ──────────────────────────────────────────────
+
+    /**
+     * Export all registered services as a JSON string.
+     * Compatible with the PowerShell a11y-services.json format.
+     */
+    fun exportToJson(): String {
+        val services = getAllServices()
+        val arr = JSONArray()
+        for (s in services) {
+            arr.put(JSONObject().apply {
+                put("name", s.label)
+                put("package", s.packageName)
+                put("service", s.serviceClass)
+                put("builtin", s.isBuiltin)
+            })
+        }
+        return JSONObject().apply {
+            put("services", arr)
+        }.toString(2)
+    }
+
+    /**
+     * Import services from a JSON Uri. Merges with existing (dedup by packageName/serviceClass).
+     * Returns the number of newly added services.
+     */
+    fun importFromUri(uri: Uri): Int {
+        val json = readUriContent(uri)
+        return importFromJson(json)
+    }
+
+    /**
+     * Import services from a JSON string. Merges with existing (dedup by packageName/serviceClass).
+     * Returns the number of newly added services.
+     */
+    fun importFromJson(json: String): Int {
+        val obj = JSONObject(json)
+        val arr = obj.getJSONArray("services")
+
+        val existing = getAllServices().map { it.componentName }.toSet()
+        val customs = loadCustomServices().toMutableList()
+        var added = 0
+
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            val pkg = item.getString("package")
+            val svc = item.getString("service")
+            val label = item.optString("name", pkg)
+
+            if ("$pkg/$svc" !in existing) {
+                customs.add(ServiceInfo(
+                    id = "custom_${System.currentTimeMillis()}_$i",
+                    label = label,
+                    packageName = pkg,
+                    serviceClass = svc,
+                    isBuiltin = false
+                ))
+                added++
+            }
+        }
+
+        if (added > 0) saveCustomServices(customs)
+        return added
+    }
+
+    private fun readUriContent(uri: Uri): String {
+        val resolver = App.instance.contentResolver
+        val sb = StringBuilder()
+        resolver.openInputStream(uri)?.use { stream ->
+            BufferedReader(InputStreamReader(stream)).use { reader ->
+                var line = reader.readLine()
+                while (line != null) {
+                    sb.appendLine(line)
+                    line = reader.readLine()
+                }
+            }
+        }
+        return sb.toString()
     }
 
     // ── Persistence ───────────────────────────────────────────────────

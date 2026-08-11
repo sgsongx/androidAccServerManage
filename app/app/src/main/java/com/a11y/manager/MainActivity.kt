@@ -4,10 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -211,6 +214,38 @@ class MainActivity : ComponentActivity() {
         var showAddDialog by remember { mutableStateOf(false) }
         var showLogSheet by remember { mutableStateOf(false) }
 
+        val exportLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json")
+        ) { uri: Uri? ->
+            uri?.let {
+                try {
+                    val json = A11yManager.exportToJson()
+                    App.instance.contentResolver.openOutputStream(it)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    addLog("Exported ${A11yManager.getAllServices().size} service(s)")
+                    Toast.makeText(App.instance, "Exported", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    addLog("Export failed: ${e.message}")
+                }
+            }
+        }
+
+        val importLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri: Uri? ->
+            uri?.let {
+                try {
+                    val count = A11yManager.importFromUri(it)
+                    loadServices()
+                    addLog("Imported $count new service(s)")
+                    Toast.makeText(App.instance, "Imported $count service(s)", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    addLog("Import failed: ${e.message}")
+                }
+            }
+        }
+
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -221,6 +256,16 @@ class MainActivity : ComponentActivity() {
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     actions = {
+                        IconButton(onClick = {
+                            importLauncher.launch(arrayOf("application/json"))
+                        }) {
+                            Icon(Icons.Default.FileUpload, "Import")
+                        }
+                        IconButton(onClick = {
+                            exportLauncher.launch("a11y-services.json")
+                        }) {
+                            Icon(Icons.Default.FileDownload, "Export")
+                        }
                         IconButton(onClick = { showLogSheet = true }) {
                             Icon(Icons.Default.Terminal, "Log")
                         }

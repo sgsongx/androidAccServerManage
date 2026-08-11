@@ -5,18 +5,6 @@
       "package": "com.carriez.flutter_hbb",
       "service": "com.carriez.flutter_hbb.InputService",
       "builtin": true
-    },
-    {
-      "name": "Tasker",
-      "package": "net.dinglisch.android.taskerm",
-      "service": "net.dinglisch.android.taskerm.AccessibilityService",
-      "builtin": true
-    },
-    {
-      "name": "MacroDroid",
-      "package": "com.arlosoft.macrodroid",
-      "service": "com.arlosoft.macrodroid.accessibility.AccessibilityService",
-      "builtin": true
     }
   ]
 }
